@@ -1,5 +1,5 @@
 // Bump CACHE when you deploy changes so phones pick up the new version.
-const CACHE = "life-counters-v2";
+const CACHE = "life-counters-v5";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
@@ -14,8 +14,16 @@ self.addEventListener("activate", (e) => {
   self.clients.claim();
 });
 
-// Cache first, fall back to network.
+// Network first, fall back to cache when offline.
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
-  e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request)));
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() => caches.match(e.request))
+  );
 });
