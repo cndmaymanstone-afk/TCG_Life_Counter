@@ -27,88 +27,165 @@
   .screen { position: fixed; inset: 0; display: none; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   .screen.active { display: flex; flex-direction: column; }
 
-  /* Menu */
-  #menu { padding-left: 20px; padding-right: 20px; }
-  #menu h1 { font-size: 1.9rem; margin: 28px 0 20px; letter-spacing: -0.02em; }
-  #menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
-  .game-btn { width: 100%; display: flex; align-items: center; gap: 16px; text-align: left;
-    background: var(--surface); border-radius: 14px; padding: 20px 18px; border-left: 8px solid var(--accent); }
-  .game-btn strong { display: block; font-size: 1.2rem; }
-  .game-btn span { color: var(--muted); font-size: .9rem; }
+  /* Menu and mode picker */
+  #menu, #modes { padding-left: 20px; padding-right: 20px; overflow-y: auto; }
+  h1 { font-size: 1.9rem; margin: 28px 0 20px; letter-spacing: -0.02em; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .item-btn { width: 100%; text-align: left; background: var(--surface); border-radius: 14px;
+    padding: 20px 18px; border-left: 8px solid var(--accent); }
+  .item-btn strong { display: block; font-size: 1.2rem; }
+  .item-btn span { color: var(--muted); font-size: .9rem; }
+  .back { align-self: flex-start; margin-top: 12px; padding: 12px 14px; border-radius: 10px; color: var(--muted); }
+  #modes h1 { margin-top: 8px; }
 
-  /* Game */
-  .panel { flex: 1; display: flex; align-items: stretch; position: relative; background: var(--bg); }
-  .panel + .panel { border-top: 2px solid var(--surface); }
+  /* Game table */
+  #table { flex: 1; display: grid; min-height: 0; grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+  #table.n3, #table.n4 { grid-template-columns: 1fr 1fr; }
+  #table.n3 .panel:nth-child(3) { grid-column: 1 / -1; }
+  .panel { position: relative; display: flex; align-items: stretch; min-width: 0; min-height: 0;
+    background: var(--bg); border: 1px solid var(--surface); }
   .panel.flip { transform: rotate(180deg); }
-  .panel .step { flex: 1 1 50%; display: flex; align-items: center; font-size: 3rem; color: var(--muted); }
-  .panel .step[data-d="-1"] { justify-content: flex-start; padding-left: 8vw; }
-  .panel .step[data-d="1"] { justify-content: flex-end; padding-right: 8vw; }
-  .panel .step:active { background: var(--surface); }
-  .panel .life { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-  font-size: 6.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); pointer-events: none; }
-  .bar { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--surface); }
-  .bar button { padding: 12px 14px; border-radius: 10px; color: var(--text); }
-  .bar .title { color: var(--muted); }
-  @media (prefers-reduced-motion: no-preference) { .panel .step { transition: background .1s; } }
+  .panel.out { opacity: .45; }
+
+  /* Each half of the panel is one big tap zone */
+  .step { flex: 1 1 50%; display: flex; align-items: center; font-size: 3rem; color: var(--muted); }
+  .step.minus { justify-content: flex-start; padding-left: 8vw; }
+  .step.plus  { justify-content: flex-end;   padding-right: 8vw; }
+  .step:active { background: var(--surface); }
+  .n3 .step.minus, .n4 .step.minus { padding-left: 3vw; }
+  .n3 .step.plus,  .n4 .step.plus  { padding-right: 3vw; }
+
+  .life { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-size: 6.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); pointer-events: none; }
+  .n3 .life, .n4 .life { font-size: 4.5rem; }
+
+  /* +5 / -5 chips sit at the outer edge of each panel */
+  .chips { position: absolute; left: 0; right: 0; bottom: 10px; display: flex; justify-content: center;
+    gap: 12px; pointer-events: none; }
+  .chip { pointer-events: auto; min-width: 68px; padding: 14px 18px; border-radius: 999px;
+    background: var(--surface); font-weight: 600; font-size: 1.1rem; }
+  .chip:active { background: var(--muted); color: var(--bg); }
+  .n3 .chip, .n4 .chip { min-width: 52px; padding: 12px 12px; font-size: 1rem; }
+
+  /* Menu / Reset pill floats at the centre of the table */
+  .pill { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 5;
+    display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--surface);
+    box-shadow: 0 0 0 3px var(--bg); }
+  .pill button { padding: 14px 20px; border-radius: 999px; font-size: 1.05rem; }
+  .pill button:active { background: var(--bg); }
+
+  @media (prefers-reduced-motion: no-preference) { .step { transition: background .1s; } }
 </style>
 </head>
 <body>
 
 <main id="menu" class="screen active">
-  <h1>Life Counters</h1>
-  <ul id="game-list"></ul>
+  <h1>Life counters</h1>
+  <ul id="game-list" class="list"></ul>
+</main>
+
+<main id="modes" class="screen">
+  <button id="modes-back" class="back">Menu</button>
+  <h1 id="modes-title"></h1>
+  <ul id="mode-list" class="list"></ul>
 </main>
 
 <main id="game" class="screen">
-  <div id="p1" class="panel flip"></div>
-  <div class="bar">
+  <div id="table"></div>
+  <div class="pill">
     <button id="back">Menu</button>
-    <span class="title" id="game-title"></span>
     <button id="reset">Reset</button>
   </div>
-  <div id="p0" class="panel"></div>
 </main>
 
 <script>
-  // ---- Game definitions: add a game by adding an entry here. ----
+  // ---- Game definitions: add a game or a mode by adding an entry here. ----
   // Starting values are placeholders: check each game's current rules and adjust.
+  // players can be 2, 3 or 4.
   const GAMES = [
-    { id: "mtg", name: "MTG - Commander",            note: "40 Life",           start: 40, players: 2, accent: "#e8b64c" },
-    { id: "fab", name: "Flesh and Blood - CC",       note: "40 Life",           start: 40, players: 2, accent: "#d9534f" },
-    { id: "swu", name: "SWU - Premier",              note: "Base Health",       start: 30, players: 2, accent: "#4aa3df" },
-    { id: "swu", name: "SWU - Twin Suns",            note: "Base Health",       start: 30, players: 4, accent: "#4aa3df" },
-    { id: "ga",  name: "Grand Archive",              note: "Character Health",            start: 20, players: 2, accent: "#9b7fe0" },
+    { id: "mtg", name: "Magic: The Gathering", accent: "#e8b64c", modes: [
+      { id: "duel", name: "Duel",      note: "2 players · 20 life", players: 2, start: 20 },
+      { id: "cmd2", name: "Commander", note: "2 players · 40 life", players: 2, start: 40 },
+      { id: "cmd3", name: "Commander", note: "3 players · 40 life", players: 3, start: 40 },
+      { id: "cmd4", name: "Commander", note: "4 players · 40 life", players: 4, start: 40 },
+    ]},
+    { id: "fab", name: "Flesh and Blood", accent: "#d9534f", modes: [
+      { id: "cc",    name: "Classic Constructed", note: "2 players · 40 life", players: 2, start: 40 },
+      { id: "blitz", name: "Blitz",               note: "2 players · 20 life", players: 2, start: 20 },
+    ]},
+    { id: "swu", name: "Star Wars Unlimited", accent: "#4aa3df", modes: [
+      { id: "premier", name: "Premier",   note: "2 players · base health 30", players: 2, start: 30 },
+      { id: "ts3",     name: "Twin Suns", note: "3 players · base health 30", players: 3, start: 30 },
+      { id: "ts4",     name: "Twin Suns", note: "4 players · base health 30", players: 4, start: 30 },
+    ]},
+    { id: "ga", name: "Grand Archive", accent: "#9b7fe0", modes: [
+      { id: "duel", name: "Duel", note: "2 players · placeholder", players: 2, start: 20 },
+    ]},
   ];
 
   const $ = (id) => document.getElementById(id);
-  const STORE_KEY = "life-counters-v1";
+  const STORE_KEY = "life-counters-v2";
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) {}
   const persist = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(saved)); } catch (e) {} };
 
-  let current = null; // active game config
+  let current = null; // { game, mode } while a game is open
 
   // ---- Menu ----
+  const subtitle = (g) => g.modes.length === 1
+    ? g.modes[0].note
+    : [...new Set(g.modes.map(m => m.name))].join(", ");
+
   $("game-list").innerHTML = GAMES.map(g => `
-    <li><button class="game-btn" data-id="${g.id}" style="--accent:${g.accent}">
-      <div><strong>${g.name}</strong><span>${g.note}</span></div>
+    <li><button class="item-btn" data-id="${g.id}" style="--accent:${g.accent}">
+      <strong>${g.name}</strong><span>${subtitle(g)}</span>
     </button></li>`).join("");
   $("game-list").addEventListener("click", (e) => {
-    const b = e.target.closest(".game-btn");
+    const b = e.target.closest(".item-btn");
     if (b) location.hash = b.dataset.id;
   });
 
+  // ---- Mode picker (only for games with more than one mode) ----
+  $("mode-list").addEventListener("click", (e) => {
+    const b = e.target.closest(".item-btn");
+    if (b) location.hash = b.dataset.id;
+  });
+  $("modes-back").addEventListener("click", () => { location.hash = ""; });
+
   // ---- Game screen ----
+  const saveKey = () => current.game.id + ":" + current.mode.id;
+
   function lives() {
-    return (saved[current.id] ||= Array(current.players).fill(current.start));
+    const n = current.mode.players;
+    let a = saved[saveKey()];
+    if (!Array.isArray(a) || a.length !== n) a = saved[saveKey()] = Array(n).fill(current.mode.start);
+    return a;
   }
 
-  function buildPanel(el, i) {
-    el.innerHTML = `
-      <button class="step" data-d="-1" aria-label="Lose 1 life">−</button>
-      <div class="life" aria-live="polite"></div>
-      <button class="step" data-d="1" aria-label="Gain 1 life">+</button>`;
-    el.querySelectorAll(".step").forEach(btn => holdToRepeat(btn, () => change(i, +btn.dataset.d)));
+  function buildTable() {
+    const n = current.mode.players;
+    const t = $("table");
+    t.className = "n" + n;
+    t.innerHTML = "";
+    for (let i = 0; i < n; i++) {
+      // Top row faces the far side of the table.
+      const flip = n === 2 ? i === 0 : i < 2;
+      const p = document.createElement("div");
+      p.className = "panel" + (flip ? " flip" : "");
+      p.innerHTML = `
+        <button class="step minus" aria-label="Player ${i + 1} lose 1 life">−</button>
+        <button class="step plus" aria-label="Player ${i + 1} gain 1 life">+</button>
+        <div class="life" aria-live="polite"></div>
+        <div class="chips">
+          <button class="chip" data-d="-5" aria-label="Player ${i + 1} lose 5 life">−5</button>
+          <button class="chip" data-d="5" aria-label="Player ${i + 1} gain 5 life">+5</button>
+        </div>`;
+      holdToRepeat(p.querySelector(".minus"), () => change(i, -1));
+      holdToRepeat(p.querySelector(".plus"), () => change(i, 1));
+      p.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => change(i, +c.dataset.d)));
+      t.appendChild(p);
+    }
+    draw();
   }
 
   function change(i, d) {
@@ -118,7 +195,11 @@
   }
 
   function draw() {
-    [0, 1].forEach(i => { $("p" + i).querySelector(".life").textContent = lives()[i]; });
+    const l = lives();
+    $("table").querySelectorAll(".panel").forEach((p, i) => {
+      p.querySelector(".life").textContent = l[i];
+      p.classList.toggle("out", l[i] <= 0);
+    });
   }
 
   // Tap = one step; press and hold = repeats.
@@ -137,28 +218,43 @@
 
   $("reset").addEventListener("click", () => {
     if (!confirm("Reset life totals?")) return;
-    delete saved[current.id];
+    delete saved[saveKey()];
     persist();
     draw();
   });
-  $("back").addEventListener("click", () => { location.hash = ""; });
+  $("back").addEventListener("click", () => {
+    location.hash = current.game.modes.length > 1 ? current.game.id : "";
+  });
 
   // ---- Routing via hash so the phone's back gesture works ----
+  // #mtg shows the mode picker (or the game if it has one mode); #mtg/cmd4 opens a game.
+  function show(id) {
+    ["menu", "modes", "game"].forEach(s => $(s).classList.toggle("active", s === id));
+  }
+
   function route() {
-    const g = GAMES.find(x => x.id === location.hash.slice(1));
-    current = g || null;
-    $("menu").classList.toggle("active", !g);
-    $("game").classList.toggle("active", !!g);
-    if (g) {
-      document.documentElement.style.setProperty("--accent", g.accent);
-      $("game-title").textContent = g.name;
-      buildPanel($("p0"), 0);
-      buildPanel($("p1"), 1);
-      draw();
+    const [gid, mid] = location.hash.slice(1).split("/");
+    const g = GAMES.find(x => x.id === gid);
+    const mode = g ? (g.modes.length === 1 ? g.modes[0] : g.modes.find(m => m.id === mid)) : null;
+    current = g && mode ? { game: g, mode } : null;
+
+    document.documentElement.style.setProperty("--accent", g ? g.accent : "#f2efe9");
+
+    if (current) {
+      show("game");
+      buildTable();
       keepAwake();
-    } else {
+    } else if (g) {
+      $("modes-title").textContent = g.name;
+      $("mode-list").innerHTML = g.modes.map(m => `
+        <li><button class="item-btn" data-id="${g.id}/${m.id}" style="--accent:${g.accent}">
+          <strong>${m.name}</strong><span>${m.note}</span>
+        </button></li>`).join("");
+      show("modes");
       releaseWake();
-      document.documentElement.style.setProperty("--accent", "#f2efe9");
+    } else {
+      show("menu");
+      releaseWake();
     }
   }
   window.addEventListener("hashchange", route);
