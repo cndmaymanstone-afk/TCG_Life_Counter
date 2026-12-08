@@ -1,5 +1,5 @@
 // Bump CACHE when you deploy changes so phones pick up the new version.
-const CACHE = "life-counters-v1";
+const CACHE = "life-counters-v2";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", (e) => {
