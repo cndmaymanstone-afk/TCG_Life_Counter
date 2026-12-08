@@ -53,7 +53,7 @@
 <body>
 
 <main id="menu" class="screen active">
-  <h1>Life counters</h1>
+  <h1>Life Counters</h1>
   <ul id="game-list"></ul>
 </main>
 
@@ -71,10 +71,11 @@
   // ---- Game definitions: add a game by adding an entry here. ----
   // Starting values are placeholders: check each game's current rules and adjust.
   const GAMES = [
-    { id: "mtg", name: "Magic: The Gathering",  note: "20 life",           start: 20, players: 2, accent: "#e8b64c" },
-    { id: "fab", name: "Flesh and Blood",       note: "40 life (Blitz 20)", start: 40, players: 2, accent: "#d9534f" },
-    { id: "swu", name: "Star Wars Unlimited",   note: "Base health",       start: 30, players: 2, accent: "#4aa3df" },
-    { id: "ga",  name: "Grand Archive",         note: "Placeholder",       start: 20, players: 2, accent: "#9b7fe0" },
+    { id: "mtg", name: "MTG - Commander",            note: "40 Life",           start: 40, players: 2, accent: "#e8b64c" },
+    { id: "fab", name: "Flesh and Blood - CC",       note: "40 Life",           start: 40, players: 2, accent: "#d9534f" },
+    { id: "swu", name: "SWU - Premier",              note: "Base Health",       start: 30, players: 2, accent: "#4aa3df" },
+    { id: "swu", name: "SWU - Twin Suns",            note: "Base Health",       start: 30, players: 4, accent: "#4aa3df" },
+    { id: "ga",  name: "Grand Archive",              note: "Health",            start: 20, players: 2, accent: "#9b7fe0" },
   ];
 
   const $ = (id) => document.getElementById(id);
